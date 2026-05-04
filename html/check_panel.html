@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Cheque BOX</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=DM+Mono&display=swap" rel="stylesheet">
+<style>
+@font-face {
+  font-family: 'Caixa';
+  src: url('caixa.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+</style>
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html, body {
+  background: transparent !important;
+  background-color: rgba(0,0,0,0) !important;
+  width:100vw; height:100vh; overflow:hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+#overlay {
+  position:fixed; inset:0;
+  background: rgba(0,0,0,0.65);
+  display:flex; align-items:center; justify-content:center;
+  visibility:hidden; opacity:0;
+  transition: opacity .3s ease;
+}
+#overlay.on { visibility:visible; opacity:1; }
+
+/* ── CHEQUE ── */
+#check {
+  width: 680px;
+  background: #e8f4fb;
+  border-radius: 4px;
+  box-shadow: 0 25px 70px rgba(0,0,0,0.5), 0 0 0 1px rgba(0,0,0,0.12);
+  overflow: hidden;
+  position: relative;
+  transform: translateY(20px) scale(0.95);
+  opacity: 0;
+  transition: transform .4s cubic-bezier(.16,1,.3,1), opacity .4s ease;
+  font-family: 'Caixa', sans-serif;
+}
+#overlay.on #check { transform:none; opacity:1; }
+
+.watermark {
+  position:absolute; inset:0; z-index:0; overflow:hidden;
+  pointer-events:none;
+}
+.wm-diamond {
+  position:absolute;
+  width:220px; height:220px;
+  background: rgba(0,100,180,0.06);
+  transform: rotate(45deg);
+  border-radius: 8px;
+}
+.wm-diamond:nth-child(1) { top:-40px; left:180px; }
+.wm-diamond:nth-child(2) { top: 30px; left:260px; width:160px; height:160px; background:rgba(0,100,180,0.04); }
+.wm-diamond:nth-child(3) { top:-20px; right:80px; width:180px; height:180px; }
+
+.ck-top {
+  position:relative; z-index:1;
+  background: #0070b8;
+  padding: 0;
+}
+.ck-top-fields {
+  display:flex; align-items:stretch;
+  font-size: 9px; color:#fff;
+}
+.tf {
+  border-right: 1px solid rgba(255,255,255,0.25);
+  padding: 4px 8px;
+  min-width: 0;
+}
+.tf:last-child { border-right: none; flex:1; }
+.tf-label { font-size:7px; opacity:0.7; letter-spacing:1px; text-transform:uppercase; margin-bottom:1px; }
+.tf-val { font-family:'DM Mono',monospace; font-size:9px; font-weight:600; }
+.tf.wide { flex:1; }
+
+/* ── LOGO BOX ── */
+.ck-logo-row {
+  position:relative; z-index:1;
+  display:flex; align-items:center; justify-content:space-between;
+  padding: 10px 16px 6px;
+  border-bottom: 2px solid #0070b8;
+}
+.logo-box {
+  display:flex; align-items:baseline; gap:0;
+  line-height:1;
+}
+.logo-b { font-size:38px; font-weight:900; color:#0070b8; font-family:'Caixa',sans-serif; letter-spacing:-2px; }
+.logo-o { font-size:38px; font-weight:900; color:#f47920; font-family:'Caixa',sans-serif; letter-spacing:-2px; }
+.logo-x { font-size:38px; font-weight:900; color:#0070b8; font-family:'Caixa',sans-serif; letter-spacing:-2px; }
+.logo-cheque { font-size:13px; font-weight:600; color:#0070b8; letter-spacing:2px; text-transform:uppercase; margin-left:6px; align-self:center; }
+.logo-sub { font-size:8px; color:#555; letter-spacing:1px; text-transform:uppercase; margin-top:1px; }
+
+.ck-right-info { text-align:right; }
+.ck-agency { font-size:9px; color:#555; }
+.ck-checknum { font-family:'DM Mono',monospace; font-size:11px; color:#0070b8; font-weight:700; margin-top:2px; }
+
+/* ── CORPO ── */
+.ck-body {
+  position:relative; z-index:1;
+  padding: 10px 16px 8px;
+}
+
+.pay-line {
+  font-size:9px; color:#333; margin-bottom:8px; font-style:italic;
+  letter-spacing:0.5px;
+}
+
+.ck-row {
+  display:flex; align-items:flex-end; gap:12px;
+  margin-bottom:8px;
+}
+.ck-field { flex:1; min-width:0; }
+.ck-field.short { flex:0 0 130px; }
+.ck-field.shorter { flex:0 0 90px; }
+.ck-label {
+  font-size:7px; font-weight:700; letter-spacing:1.5px;
+  text-transform:uppercase; color:#0070b8;
+  margin-bottom:3px;
+}
+.ck-line {
+  border-bottom: 1px solid #0070b8;
+  padding-bottom:2px; padding-left:2px;
+  min-height:20px;
+}
+.ck-value {
+  font-size:12px; color:#111;
+  font-family:'Caixa',sans-serif;
+}
+.ck-value.amount {
+  font-family:'DM Mono',monospace;
+  font-size:15px; font-weight:700; color:#0070b8;
+  letter-spacing:1px;
+}
+
+.extenso-wrap {
+  margin-bottom:8px;
+  display:flex; align-items:flex-end; gap:8px;
+}
+.extenso-label { font-size:8px; color:#333; white-space:nowrap; font-style:italic; }
+.extenso-line { flex:1; border-bottom:1px solid #0070b8; padding-bottom:2px; }
+.extenso-val { font-size:11px; color:#111; }
+.centavos-label { font-size:8px; color:#333; white-space:nowrap; font-style:italic; }
+
+.ck-sign-section {
+  display:flex; align-items:flex-end; gap:16px;
+  margin-top:4px;
+}
+.ck-sign-box {
+  flex:1; position:relative;
+  border-bottom: 1px solid #0070b8;
+  min-height:58px; cursor:pointer;
+}
+.sign-lbl { font-size:7px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:#0070b8; margin-bottom:4px; }
+.sign-click-hint {
+  position:absolute; bottom:6px; left:50%; transform:translateX(-50%);
+  font-size:10px; color:#aaa; white-space:nowrap;
+  pointer-events:none; transition:opacity .2s;
+}
+.ck-sign-box.signed .sign-click-hint { opacity:0; }
+
+.countdown-wrap {
+  position:absolute; top:2px; right:4px;
+  width:36px; height:36px;
+}
+#countdown-svg { transform:rotate(-90deg); }
+#cd-ring {
+  fill:none; stroke:#0070b8; stroke-width:3;
+  stroke-dasharray:100.5; stroke-dashoffset:0;
+  transition: stroke-dashoffset 1s linear;
+  stroke-linecap:round;
+}
+#cd-num {
+  position:absolute; inset:0;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'DM Mono',monospace; font-size:10px; font-weight:700; color:#0070b8;
+}
+
+#sig-svg {
+  position:absolute; bottom:4px; left:6px;
+  width:calc(100% - 12px); height:43px;
+  overflow:visible;
+}
+#sig-path {
+  fill:none; stroke:#1a1a60; stroke-width:2;
+  stroke-linecap:round; stroke-linejoin:round;
+  stroke-dasharray:0; stroke-dashoffset:0; opacity:0;
+}
+#sig-path.drawing {
+  opacity:1;
+  transition: stroke-dashoffset 1.6s cubic-bezier(.4,0,.2,1);
+}
+
+.sign-btn {
+  position:absolute; inset:0; background:transparent; border:none; cursor:pointer;
+  border-radius:2px; transition:background .15s;
+}
+.sign-btn:hover { background:rgba(0,112,184,0.05); }
+.sign-btn:disabled { cursor:default; background:transparent; }
+
+.ck-date-box { flex:0 0 110px; }
+
+#stamp {
+  position:absolute; top:50%; left:50%;
+  transform:translate(-50%,-50%) rotate(-20deg) scale(0);
+  z-index:10; pointer-events:none;
+  border:3px solid rgba(0,140,60,0.7);
+  border-radius:4px; padding:5px 16px;
+  color:rgba(0,140,60,0.8);
+  font-size:22px; font-weight:900; letter-spacing:5px;
+  text-transform:uppercase;
+  transition:transform .3s cubic-bezier(.16,1,.3,1);
+  white-space:nowrap;
+}
+#stamp.show { transform:translate(-50%,-50%) rotate(-20deg) scale(1); }
+
+.ck-footer {
+  position:relative; z-index:1;
+  background:#0070b8;
+  padding:5px 16px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.micr {
+  font-family:'DM Mono',monospace; font-size:10px;
+  color:rgba(255,255,255,0.85); letter-spacing:3px;
+}
+.mogi-tag { font-size:8px; color:rgba(255,255,255,0.6); letter-spacing:1px; text-transform:uppercase; }
+
+#timer-bar-wrap {
+  position:absolute; bottom:0; left:0; right:0; height:2px;
+  background:rgba(255,255,255,0.15);
+}
+#timer-bar {
+  height:100%; background:#f47920;
+  width:100%;
+  transition:width 1s linear;
+}
+</style>
+</head>
+<body bgcolor="transparent">
+<div id="overlay">
+  <div id="check">
+    <div class="watermark">
+      <div class="wm-diamond"></div>
+      <div class="wm-diamond"></div>
+      <div class="wm-diamond"></div>
+    </div>
+
+    <div class="ck-top">
+      <div class="ck-top-fields">
+        <div class="tf"><div class="tf-label">Comp.</div><div class="tf-val">008</div></div>
+        <div class="tf"><div class="tf-label">Banco</div><div class="tf-val">BOX</div></div>
+        <div class="tf"><div class="tf-label">Agência</div><div class="tf-val">0374</div></div>
+        <div class="tf"><div class="tf-label">C1</div><div class="tf-val">5</div></div>
+        <div class="tf"><div class="tf-label">Conta</div><div class="tf-val">01920504</div></div>
+        <div class="tf"><div class="tf-label">C2</div><div class="tf-val">2</div></div>
+        <div class="tf"><div class="tf-label">Série</div><div class="tf-val">AAA</div></div>
+        <div class="tf"><div class="tf-label">Cheque n°</div><div class="tf-val" id="ck-num">900628</div></div>
+        <div class="tf wide"><div class="tf-label">R$</div><div class="tf-val" id="ck-top-val">***5.000,00***</div></div>
+      </div>
+    </div>
+
+    <div class="ck-logo-row">
+      <div>
+        <div class="logo-box">
+          <span class="logo-b">B</span><span class="logo-o">O</span><span class="logo-x">X</span>
+          <span class="logo-cheque">Cheque</span>
+        </div>
+        <div class="logo-sub">Banco BOX · Mogi das Cruzes</div>
+      </div>
+      <div class="ck-right-info">
+        <div class="ck-agency">Agência 0374 · Mogi das Cruzes / SP</div>
+        <div class="ck-checknum">Nº 900628-4</div>
+      </div>
+    </div>
+
+    <div class="ck-body">
+
+      <div class="pay-line">Pague por este cheque a quantia de</div>
+
+      <div class="extenso-wrap">
+        <div style="flex:1;">
+          <div class="ck-line extenso-line">
+            <span class="ck-value" id="ck-words">Cinco mil reais</span>
+          </div>
+        </div>
+        <div style="white-space:nowrap; font-size:8px; color:#333; font-style:italic; padding-bottom:3px;">e centavos acima</div>
+      </div>
+
+      <div class="ck-row">
+        <div class="ck-field">
+          <div class="ck-label">A / ou à sua ordem</div>
+          <div class="ck-line"><div class="ck-value" id="ck-payee">Prefeitura Municipal</div></div>
+        </div>
+        <div class="ck-field short">
+          <div class="ck-label">R$</div>
+          <div class="ck-line"><div class="ck-value amount" id="ck-amount">5.000,00</div></div>
+        </div>
+      </div>
+
+      <div class="ck-row">
+        <div class="ck-field">
+          <div class="ck-label">Emitente</div>
+          <div class="ck-line"><div class="ck-value" id="ck-emitter">Mogi Pagamentos Municipais</div></div>
+        </div>
+        <div class="ck-field shorter">
+          <div class="ck-label">Local</div>
+          <div class="ck-line"><div class="ck-value">Mogi das Cruzes</div></div>
+        </div>
+        <div class="ck-field shorter ck-date-box">
+          <div class="ck-label">Data</div>
+          <div class="ck-line"><div class="ck-value" id="ck-date">—</div></div>
+        </div>
+      </div>
+
+      <div class="ck-sign-section">
+        <div class="ck-sign-box" id="sign-area">
+          <div class="sign-lbl">Assinatura do Emitente</div>
+          <div class="sign-click-hint">Clique para assinar</div>
+
+          <div class="countdown-wrap" id="countdown-wrap">
+            <svg id="countdown-svg" width="36" height="36" viewBox="0 0 36 36">
+              <circle cx="18" cy="18" r="16" fill="none" stroke="rgba(0,112,184,0.12)" stroke-width="3"/>
+              <circle id="cd-ring" cx="18" cy="18" r="16"/>
+            </svg>
+            <div id="cd-num">45</div>
+          </div>
+
+          <svg id="sig-svg" viewBox="0 0 380 50" preserveAspectRatio="none" style="transform:scale(0.85);transform-origin:left bottom;">
+            <path id="sig-path" d="M10,38 C18,20 26,14 34,22 C40,28 38,38 30,42 C24,44 18,40 20,34 C22,28 32,26 40,30 L50,24 C58,18 66,16 70,24 C74,30 70,38 64,40 C58,42 52,36 56,30 C60,24 70,24 78,28 L90,22 C100,16 110,14 116,22 C120,28 118,36 112,40 C106,44 98,38 102,32 C106,26 118,26 126,30 L138,20 C148,12 160,10 166,20 C170,26 168,36 160,40 C154,44 146,36 152,28 C158,20 172,22 180,28 L200,18 C214,10 228,10 234,22 C238,30 234,42 224,44 C216,46 208,38 214,30 C220,22 236,22 246,28 L270,16 C282,8 296,10 300,22 C304,30 300,40 290,42 L330,34 C342,30 356,32 360,38"/>
+          </svg>
+
+          <button class="sign-btn" id="sign-btn" onclick="doSign()"></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ck-footer">
+      <div class="micr">⑆10406840⑆ 0039000285⑈ 100102050424⑇</div>
+      <div class="mogi-tag">Mogi das Cruzes · SP · BOX Bank</div>
+      <div id="timer-bar-wrap"><div id="timer-bar"></div></div>
+    </div>
+
+    <div id="stamp">ASSINADO</div>
+  </div>
+</div>
+
+<script>
+var _signed    = false;
+var _waiting   = false; 
+var _autoTimer = null;
+var _cdInterval = null;
+var _cdRemaining = 45;
+var _playerName = "Assinante";
+
+function playPenSound() {
+  try {
+    var ctx = new (window.AudioContext || window.webkitAudioContext)();
+    var dur = 1.8;
+    var buf = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
+    var d   = buf.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = (Math.random()*2-1)*0.3;
+
+    var src = ctx.createBufferSource();
+    src.buffer = buf;
+
+    var hp = ctx.createBiquadFilter();
+    hp.type = 'highpass'; hp.frequency.value = 2400; hp.Q.value = 1.0;
+    var lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';  lp.frequency.value = 5500; lp.Q.value = 0.6;
+
+    var gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.22, ctx.currentTime + 0.04);
+    for (var t = 0.1; t < dur - 0.15; t += 0.10) {
+      gain.gain.linearRampToValueAtTime(0.14 + Math.random()*0.12, ctx.currentTime + t);
+    }
+    gain.gain.linearRampToValueAtTime(0, ctx.currentTime + dur);
+
+    src.connect(hp); hp.connect(lp); lp.connect(gain); gain.connect(ctx.destination);
+    src.start();
+  } catch(e) {}
+}
+
+function buildSignaturePath(name) {
+  var seed = 0;
+  for (var i = 0; i < name.length; i++) seed += name.charCodeAt(i);
+  var r = function(base, range) { return base + ((seed * (i+1) * 13) % range) - range/2; };
+  var px = 10, py = 36;
+  var path = "M "+px+","+py;
+  var letters = name.replace(/[^a-zA-Z ]/g,'').split('');
+  var xStep = 340 / Math.max(letters.length, 8);
+
+  for (var i = 0; i < letters.length && i < 22; i++) {
+    var c = letters[i].charCodeAt(0);
+    var x1 = px + xStep*0.3 + (c % 8) - 4;
+    var y1 = py - 12 - (c % 14);
+    var x2 = px + xStep*0.7 + (c % 6) - 3;
+    var y2 = py + (c % 8) - 4;
+    px = px + xStep;
+    py = 36 + Math.sin(i * 0.7) * 4;
+    if (letters[i] === ' ') {
+      path += " M "+(px-xStep*0.2)+","+(py);
+    } else {
+      path += " C "+x1+","+y1+" "+x2+","+y2+" "+px+","+py;
+    }
+  }
+  path += " L "+(px+20)+","+(py-4)+" C "+(px+35)+","+(py-8)+" "+(px+50)+","+py+" "+(px+40)+","+(py+4);
+  return path;
+}
+
+/* ── Inicia assinatura ── */
+function doSign(auto) {
+  if (_signed) return;
+  _signed = true;
+
+  clearTimeout(_autoTimer);
+  clearInterval(_cdInterval);
+
+  var btn  = document.getElementById('sign-btn');
+  var area = document.getElementById('sign-area');
+  var path = document.getElementById('sig-path');
+  var cdw  = document.getElementById('countdown-wrap');
+
+  btn.disabled = true;
+  if (cdw) cdw.style.opacity = '0';
+
+  path.setAttribute('d', buildSignaturePath(_playerName));
+
+  path.style.strokeDasharray  = '';
+  path.style.strokeDashoffset = '';
+  path.style.opacity = '';  
+  requestAnimationFrame(function(){
+    var len = path.getTotalLength();
+    if(len <= 0) len = 800;
+
+    path.style.strokeDasharray  = len;
+    path.style.strokeDashoffset = len;
+    path.classList.add('drawing');  
+
+    playPenSound();
+
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        path.style.strokeDashoffset = 0;
+      });
+    });
+  });
+
+  setTimeout(function() {
+    area.classList.add('signed');
+    document.getElementById('stamp').classList.add('show');
+    document.getElementById('timer-bar').style.transition = 'none';
+
+    setTimeout(function() { returnResult(true); }, 650);
+  }, 1700);
+}
+
+function startCountdown() {
+  _cdRemaining = 45;
+  var ring   = document.getElementById('cd-ring');
+  var numEl  = document.getElementById('cd-num');
+  var bar    = document.getElementById('timer-bar');
+  var circumf = 2 * Math.PI * 16; 
+
+  bar.style.transition = 'none';
+  bar.style.width = '100%';
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){
+      bar.style.transition = 'width '+_cdRemaining+'s linear';
+      bar.style.width = '0%';
+    });
+  });
+
+  _cdInterval = setInterval(function() {
+    _cdRemaining--;
+    if (numEl) numEl.textContent = _cdRemaining;
+    var offset = circumf * (1 - _cdRemaining / 45);
+    if (ring) ring.style.strokeDashoffset = offset;
+
+    if (_cdRemaining <= 0) {
+      clearInterval(_cdInterval);
+      doSign(true);
+    }
+  }, 1000);
+
+  _autoTimer = setTimeout(function() { doSign(true); }, 45500);
+}
+
+function returnResult(result) {
+  _signed = false;
+  _waiting = false;
+  clearTimeout(_autoTimer);
+  clearInterval(_cdInterval);
+  var overlay = document.getElementById('overlay');
+  overlay.style.opacity = '0';
+  setTimeout(function() {
+    overlay.style.visibility = 'hidden';
+    overlay.classList.remove('on');
+    resetUI();
+  }, 300);
+
+  fetch('https://check/signResult', {
+    method: 'POST',
+    body: JSON.stringify({ signed: result })
+  }).catch(function(){});
+}
+
+function resetUI() {
+  _signed = false;
+  clearTimeout(_autoTimer);
+  clearInterval(_cdInterval);
+  _cdRemaining = 45;
+
+  var overlay = document.getElementById('overlay');
+  overlay.style.opacity    = '';
+  overlay.style.visibility = '';
+
+  var path = document.getElementById('sig-path');
+  path.classList.remove('drawing');
+  path.style.strokeDashoffset = '';
+  path.style.strokeDasharray  = '';
+  path.style.opacity = '';   
+
+  document.getElementById('stamp').classList.remove('show');
+  document.getElementById('sign-btn').disabled = false;
+  document.getElementById('sign-area').classList.remove('signed');
+  document.getElementById('sign-area').querySelector('.sign-click-hint').style.opacity = '';
+
+  var cdw = document.getElementById('countdown-wrap');
+  if (cdw) cdw.style.opacity = '1';
+  var cdNum = document.getElementById('cd-num');
+  if (cdNum) cdNum.textContent = '45';
+  var ring = document.getElementById('cd-ring');
+  if (ring) ring.style.strokeDashoffset = '0';
+  var bar = document.getElementById('timer-bar');
+  if (bar) { bar.style.transition='none'; bar.style.width='100%'; }
+}
+
+function openCheck(data) {
+  _signed = false;
+  clearTimeout(_autoTimer);
+  clearInterval(_cdInterval);
+  resetUI();
+
+  _playerName = (data && data.playerName) ? data.playerName : "Assinante";
+
+  var now = new Date();
+  var dd  = String(now.getDate()).padStart(2,'0');
+  var mm  = String(now.getMonth()+1).padStart(2,'0');
+  var yy  = now.getFullYear();
+  document.getElementById('ck-date').textContent   = dd+'/'+mm+'/'+yy;
+  document.getElementById('ck-payee').textContent  = (data && data.payee)   || _playerName;
+  document.getElementById('ck-amount').textContent = (data && data.amount)  || '5.000,00';
+  document.getElementById('ck-words').textContent  = (data && data.words)   || 'Cinco mil reais';
+  document.getElementById('ck-top-val').textContent = '***'+((data && data.amount) || '5.000,00')+'***';
+
+  var overlay = document.getElementById('overlay');
+  overlay.classList.add('on');
+
+  setTimeout(startCountdown, 400);
+}
+
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape') {
+    doSign(true);
+  }
+});
+
+window.addEventListener('message', function(e) {
+  var d = e.data;
+  if (!d || !d.type) return;
+  if (d.type === 'openCheck') openCheck(d);
+});
+</script>
+</body>
+</html>
